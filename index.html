@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Jorden Hub</title>
+
+<style>
+body { margin:0; font-family:Arial; transition:.3s; }
+body.dark { background:black; color:white; }
+body.light { background:white; color:black; }
+
+/* SPLASH */
+#chargeSplash {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: black;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.battery {
+  width: 220px;
+  height: 90px;
+  border: 4px solid white;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  animation: pulse 2s infinite;
+}
+
+.battery::after {
+  content: "";
+  position: absolute;
+  right: -15px;
+  top: 25px;
+  width: 10px;
+  height: 40px;
+  background: white;
+  border-radius: 3px;
+}
+
+.fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #a855f7, #06b6d4);
+  box-shadow: 0 0 20px #a855f7, 0 0 40px #06b6d4;
+}
+
+#chargePercent {
+  margin-top: 20px;
+  font-size: 40px;
+  color: white;
+  text-shadow: 0 0 15px #a855f7;
+}
+
+#bootText {
+  color: gray;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.lightning {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 10px #a855f7; }
+  50% { box-shadow: 0 0 30px #06b6d4; }
+  100% { box-shadow: 0 0 10px #a855f7; }
+}
+
+/* APP */
+.page { display:none; height:100vh; padding:20px; }
+.page.active { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+.title {
+  font-size:60px;
+  margin-bottom:10px;
+  text-shadow: 0 0 10px #a855f7, 0 0 30px #a855f7;
+}
+
+.subtitle {
+  font-size:16px;
+  opacity:0.7;
+  margin-top:-10px;
+  letter-spacing:2px;
+}
+
+.card {
+  background:rgba(255,255,255,0.1);
+  padding:20px;
+  border-radius:20px;
+  margin:10px;
+  width:300px;
+  text-align:center;
+}
+
+input, button {
+  padding:10px;
+  border-radius:20px;
+  border:none;
+  margin:5px;
+}
+
+button:hover, .card:hover, input:hover {
+  box-shadow: 0 10px 25px rgba(140, 0, 255, 0.7);
+  transform: translateY(-3px);
+}
+
+.dock {
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,0.6);
+  padding:10px 20px;
+  border-radius:30px;
+}
+
+.dock button {
+  margin:0 8px;
+  font-size:20px;
+  background:none;
+  border:none;
+  color:white;
+  cursor:pointer;
+}
+
+.big { font-size:40px; margin:10px; }
+
+#cursorGlow {
+  position: fixed;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(140,0,255,0.4) 0%, transparent 70%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+}
+</style>
+
+</head>
+
+<body class="dark">
+
+<audio id="chargeSound" src="https://www.soundjay.com/button/sounds/beep-07.mp3" preload="auto"></audio>
+
+<!-- STARTUP -->
+<div id="chargeSplash">
+  <div class="lightning" id="lightning"></div>
+
+  <div class="battery">
+    <div class="fill"></div>
+  </div>
+
+  <h1 id="chargePercent">0%</h1>
+  <p id="bootText">Booting system...</p>
+</div>
+
+<div id="cursorGlow"></div>
+
+<main>
+
+<section id="home" class="page active">
+  <h1 class="title">Jorden Hub</h1>
+  <p class="subtitle">Prod. By Jorden</p>
+</section>
+
+<section id="ai" class="page">
+  <div class="card">
+    <h2>Jorden AI 🤖</h2>
+    <div id="chatBox"></div>
+    <input id="aiInput" placeholder="Say something...">
+  </div>
+</section>
+
+<section id="music" class="page">
+  <h2>Music 🎧</h2>
+  <iframe src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M"
+    width="300" height="380"></iframe>
+</section>
+
+<section id="clock" class="page">
+  <div class="card">
+    <div id="timeDisplay" class="big"></div>
+  </div>
+</section>
+
+<section id="settings" class="page">
+  <div class="card">
+    <h3>Theme</h3>
+    <button onclick="setTheme('dark')">Dark</button>
+    <button onclick="setTheme('light')">Light</button>
+  </div>
+</section>
+
+</main>
+
+<nav class="dock">
+  <button onclick="showPage('home')">🏠</button>
+  <button onclick="showPage('ai')">🤖</button>
+  <button onclick="showPage('music')">🎧</button>
+  <button onclick="showPage('clock')">⏱️</button>
+  <button onclick="showPage('settings')">⚙️</button>
+</nav>
+
+<script>
+
+/* STARTUP */
+let percent = 0;
+
+const fill = document.querySelector(".fill");
+const text = document.getElementById("chargePercent");
+const splash = document.getElementById("chargeSplash");
+const sound = document.getElementById("chargeSound");
+const lightning = document.getElementById("lightning");
+
+function flash(){
+  lightning.style.opacity = "1";
+  setTimeout(()=> lightning.style.opacity = "0", 100);
+}
+
+function beep(){
+  sound.currentTime = 0;
+  sound.volume = 0.3;
+  sound.play().catch(()=>{});
+}
+
+function vibrate(){
+  if(navigator.vibrate){
+    navigator.vibrate(30);
+  }
+}
+
+let target = 100;
+
+function animate(){
+  percent += (target - percent) * 0.04;
+
+  let display = Math.floor(percent);
+
+  fill.style.width = display + "%";
+  text.textContent = display + "%";
+
+  if(display === 20) bootText.textContent = "Initializing system...";
+  if(display === 40) bootText.textContent = "Loading modules...";
+  if(display === 60) bootText.textContent = "Syncing data...";
+  if(display === 80) bootText.textContent = "Optimizing...";
+  if(display === 95) bootText.textContent = "Almost ready...";
+
+  if(display % 15 === 0){
+    flash();
+    beep();
+    vibrate();
+  }
+
+  if(display < 100){
+    requestAnimationFrame(animate);
+  } else {
+    text.textContent = "100%";
+    bootText.textContent = "Welcome to Jorden Hub";
+
+    setTimeout(()=>{
+      splash.style.transition = "1s";
+      splash.style.opacity = "0";
+      setTimeout(()=> splash.remove(), 1000);
+    },800);
+  }
+}
+
+animate();
+
+/* NAV */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* THEME */
+function setTheme(mode){
+  document.body.className = mode;
+}
+
+/* CLOCK */
+setInterval(()=>{
+  document.getElementById("timeDisplay").textContent =
+    new Date().toLocaleTimeString();
+},1000);
+
+/* CURSOR */
+const glow = document.getElementById("cursorGlow");
+
+document.addEventListener("mousemove", e=>{
+  glow.style.left = e.clientX + "px";
+  glow.style.top = e.clientY + "px";
+});
+
+</script>
+
+</body>
+</html>
